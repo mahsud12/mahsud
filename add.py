@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session, jsonify, send_file, flash
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, send_file, send_from_directory, flash
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -10,14 +10,35 @@ import sqlite3
 import csv
 import json
 import os
+import shutil
+import tempfile
 import uuid
 import secrets
 import string
 from collections import Counter
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = os.environ.get("DATABASE_PATH") or os.path.join(BASE_DIR, "example.db")
-UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.join(BASE_DIR, "static", "uploads")
+BUNDLED_DATABASE = os.path.join(BASE_DIR, "example.db")
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+IS_PYTHONANYWHERE = bool(os.environ.get("PYTHONANYWHERE_DOMAIN") or os.environ.get("PYTHONANYWHERE_SITE"))
+IS_READONLY_FS = IS_VERCEL or not os.access(BASE_DIR, os.W_OK)
+
+if os.environ.get("DATABASE_PATH"):
+    DATABASE = os.environ["DATABASE_PATH"]
+elif IS_READONLY_FS:
+    DATABASE = os.path.join(tempfile.gettempdir(), "example.db")
+else:
+    DATABASE = BUNDLED_DATABASE
+
+if os.environ.get("UPLOAD_FOLDER"):
+    UPLOAD_FOLDER = os.environ["UPLOAD_FOLDER"]
+elif IS_READONLY_FS:
+    UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "uploads")
+else:
+    UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+
+DEFAULT_JOURNAL_MODE = "DELETE" if (IS_VERCEL or IS_PYTHONANYWHERE or IS_READONLY_FS) else "WAL"
+SQLITE_JOURNAL_MODE = os.environ.get("SQLITE_JOURNAL_MODE", DEFAULT_JOURNAL_MODE).upper()
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 
 app = Flask(__name__)
@@ -36,11 +57,22 @@ ORDER_STATUSES = ["Yangi", "Tasdiqlangan", "Yetkazilmoqda", "Bajarilgan", "Bekor
 REPORT_PERIODS = ("today", "week", "month", "all")
 
 
+def ensure_runtime_paths():
+    db_dir = os.path.dirname(os.path.abspath(DATABASE))
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    if os.path.abspath(DATABASE) != os.path.abspath(BUNDLED_DATABASE):
+        if not os.path.exists(DATABASE) and os.path.exists(BUNDLED_DATABASE):
+            shutil.copy2(BUNDLED_DATABASE, DATABASE)
+
+
 def get_db():
+    if not os.path.exists(DATABASE):
+        ensure_runtime_paths()
     conn = sqlite3.connect(DATABASE, timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout = 5000")
-    conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
 
@@ -199,11 +231,12 @@ def seed_demo_data(conn):
 
 
 def init_db():
-    db_dir = os.path.dirname(os.path.abspath(DATABASE))
-    if db_dir:
-        os.makedirs(db_dir, exist_ok=True)
-    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    ensure_runtime_paths()
     conn = get_db()
+    try:
+        conn.execute(f"PRAGMA journal_mode = {SQLITE_JOURNAL_MODE}")
+    except sqlite3.Error:
+        pass
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS products(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1651,10 +1684,19 @@ def is_safe_next_url(target):
 def save_uploaded_image(file):
     if not file or not file.filename or not allowed_file(file.filename):
         return None
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     extension = secure_filename(file.filename).rsplit(".", 1)[1].lower()
     filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:10]}.{extension}"
     file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
     return f"/static/uploads/{filename}"
+
+
+@app.route("/static/uploads/<path:filename>")
+def uploaded_file(filename):
+    bundled_uploads = os.path.join(BASE_DIR, "static", "uploads")
+    if os.path.isfile(os.path.join(bundled_uploads, filename)):
+        return send_from_directory(bundled_uploads, filename)
+    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
 
 @app.route("/health")
