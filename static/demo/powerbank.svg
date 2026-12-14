@@ -1,0 +1,9 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 480'>
+  <rect width='400' height='480' fill='#f2f4f7'/>
+  <ellipse cx='200' cy='400' rx='98' ry='15' fill='#dde1e9'/>
+  <rect x='126' y='96' width='148' height='276' rx='24' fill='#1f2026'/>
+  <rect x='146' y='124' width='108' height='64' rx='12' fill='#111827' stroke='#334155' stroke-width='2'/>
+  <text x='200' y='164' text-anchor='middle' fill='#4ade80' font-family='Arial' font-weight='bold' font-size='26'>100%</text>
+  <rect x='166' y='214' width='68' height='10' rx='5' fill='#7000ff'/>
+  <text x='200' y='320' text-anchor='middle' fill='#94a3b8' font-family='Arial' font-weight='bold' font-size='18'>20000 mAh</text>
+</svg>

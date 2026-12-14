@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hisobotlar</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+<main class="container admin-management-page dashboard-page">
+    <header class="admin-management-header dashboard-header">
+        <div>
+            <span class="promo-label">BOSHQARUV</span>
+            <h1>Sotuv hisobotlari</h1>
+        </div>
+        <div class="admin-header-actions">
+            <a class="back-link" href="{{ url_for('export_admin_report', kind='orders', period=period, status=status, manager=manager, focus=focus) }}">Buyurtmalar CSV</a>
+            <a class="back-link" href="{{ url_for('export_admin_report', kind='activity', period=period, status=status, manager=manager, focus=focus) }}">Audit CSV</a>
+            <a class="back-link" href="{{ url_for('admin_dashboard') }}">Markaz</a>
+        </div>
+    </header>
+
+    <form class="report-filters" method="get" action="{{ url_for('admin_reports') }}">
+        <label>Davr
+            <select name="period">
+                <option value="today" {{ 'selected' if period == 'today' else '' }}>Bugun</option>
+                <option value="week" {{ 'selected' if period == 'week' else '' }}>Hafta</option>
+                <option value="month" {{ 'selected' if period == 'month' else '' }}>Oy</option>
+                <option value="all" {{ 'selected' if period == 'all' else '' }}>Barchasi</option>
+            </select>
+        </label>
+        <label>Buyurtma holati
+            <select name="status">
+                <option value="">Barchasi</option>
+                {% for item in statuses %}
+                <option value="{{ item }}" {{ 'selected' if status == item else '' }}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% if is_admin %}
+        <label>Menejer
+            <select name="manager">
+                <option value="">Barchasi</option>
+                {% for person in staff %}
+                <option value="{{ person.username }}" {{ 'selected' if manager == person.username else '' }}>{{ person.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% endif %}
+        <button class="save-button compact-button" type="submit">Ko'rsatish</button>
+    </form>
+
+    <section class="dashboard-stats reports-stats report-focus" role="group" aria-label="Hisobot bo'yicha filtr">
+        <a class="stat-card stat-card-button{% if focus == 'revenue' %} is-focus{% endif %}"
+           href="{{ url_for('admin_reports', period=period, status='', manager=manager, focus='revenue') }}"
+           {% if focus == 'revenue' %}aria-current="true"{% endif %}>
+            <span class="stat-icon">$</span>
+            <div><small>Jami tushum</small><strong>{{ revenue|uzs }} so'm</strong></div>
+        </a>
+        <a class="stat-card stat-card-button{% if focus == 'orders' %} is-focus{% endif %}"
+           href="{{ url_for('admin_reports', period=period, status='', manager=manager, focus='orders') }}"
+           {% if focus == 'orders' %}aria-current="true"{% endif %}>
+            <span class="stat-icon">◫</span>
+            <div><small>Jami buyurtmalar</small><strong>{{ orders_total }}</strong></div>
+        </a>
+        <a class="stat-card stat-card-button{% if focus == 'done' %} is-focus{% endif %}"
+           href="{{ url_for('admin_reports', period=period, status='Bajarilgan', manager=manager, focus='done') }}"
+           {% if focus == 'done' %}aria-current="true"{% endif %}>
+            <span class="stat-icon">✓</span>
+            <div><small>Bajarilgan</small><strong>{{ done_count }}</strong></div>
+        </a>
+        <a class="stat-card stat-warning stat-card-button{% if focus == 'cancelled' %} is-focus{% endif %}"
+           href="{{ url_for('admin_reports', period=period, status='Bekor qilingan', manager=manager, focus='cancelled') }}"
+           {% if focus == 'cancelled' %}aria-current="true"{% endif %}>
+            <span class="stat-icon">×</span>
+            <div><small>Bekor qilingan</small><strong>{{ cancelled_count }}</strong></div>
+        </a>
+        <a class="stat-card stat-card-button{% if focus == 'shipping' %} is-focus{% endif %}"
+           href="{{ url_for('admin_reports', period=period, status='Yetkazilmoqda', manager=manager, focus='shipping') }}"
+           {% if focus == 'shipping' %}aria-current="true"{% endif %}>
+            <span class="stat-icon">→</span>
+            <div><small>Yetkazilayotgan</small><strong>{{ shipping_count }}</strong></div>
+        </a>
+        <a class="stat-card stat-card-button{% if focus == 'customers' %} is-focus{% endif %}"
+           href="{{ url_for('admin_reports', period=period, status='', manager=manager, focus='customers') }}"
+           {% if focus == 'customers' %}aria-current="true"{% endif %}>
+            <span class="stat-icon">♟</span>
+            <div><small>Jami mijozlar</small><strong>{{ customers }}</strong></div>
+        </a>
+    </section>
+
+    <p class="report-focus-hint">
+        {% if focus == 'revenue' %}Faqat daromad keltiruvchi (bekor qilinganidan tashqari) buyurtmalar ko'rsatilmoqda.
+        {% elif focus == 'orders' %}Barcha buyurtmalar ko'rsatilmoqda.
+        {% elif focus == 'done' %}Faqat bajarilgan buyurtmalar ko'rsatilmoqda.
+        {% elif focus == 'cancelled' %}Faqat bekor qilingan buyurtmalar ko'rsatilmoqda.
+        {% elif focus == 'shipping' %}Faqat yetkazilayotgan buyurtmalar ko'rsatilmoqda.
+        {% else %}Faqat mijozlarning oxirgi buyurtmalaridan bittasi ko'rsatilmoqda.
+        {% endif %}
+        <strong>«Jami buyurtmalar»</strong> kartasini bossangiz — filtr o'chadi.
+    </p>
+
+    <nav class="report-tabs" role="tablist" aria-label="Hisobot bo'limlari">
+        <button class="report-tab is-active" type="button" role="tab" aria-selected="true" data-report-tab="charts">Grafiklar</button>
+        <button class="report-tab" type="button" role="tab" aria-selected="false" data-report-tab="top">Eng ko'p sotilgan</button>
+        <button class="report-tab" type="button" role="tab" aria-selected="false" data-report-tab="orders">Buyurtmalar</button>
+        <button class="report-tab" type="button" role="tab" aria-selected="false" data-report-tab="audit">Audit</button>
+    </nav>
+
+    <section class="reports-grid" id="reportTabCharts" data-report-panel="charts">
+        <article class="account-list-card report-card">
+            <div class="report-heading"><div><span class="drawer-eyebrow">Kunlik</span><h2>Tushum grafigi</h2></div></div>
+            {% set ns = namespace(max=1) %}
+            {% for row in daily_chart %}{% if (row.revenue or 0) > ns.max %}{% set ns.max = row.revenue or 0 %}{% endif %}{% endfor %}
+            {% if daily_chart %}
+            <div class="bar-chart" role="img" aria-label="Kunlik tushum grafigi">
+                {% for row in daily_chart %}
+                {% set height = ((row.revenue or 0) * 100 / ns.max)|round|int %}
+                <div class="chart-column">
+                    <div class="chart-value">{{ row.revenue|short_uzs }}</div>
+                    <div class="chart-track"><span style="height: {{ height if height > 4 else 4 }}%"></span></div>
+                    <small>{{ row.period[-5:] }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="report-list">
+                {% for row in daily %}
+                <div class="report-row"><strong>{{ row.period }}</strong><span>{{ row.orders }} buyurtma · {{ row.revenue|uzs }} so'm</span></div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="report-empty">
+                <strong>Kunlik tushum yo'q</strong>
+                <p>Tanlangan davrda hali buyurtma tushmagan.</p>
+            </div>
+            {% endif %}
+        </article>
+
+        <article class="account-list-card report-card">
+            <div class="report-heading"><div><span class="drawer-eyebrow">Oylik</span><h2>Tushum grafigi</h2></div></div>
+            {% set ns_month = namespace(max=1) %}
+            {% for row in monthly_chart %}{% if (row.revenue or 0) > ns_month.max %}{% set ns_month.max = row.revenue or 0 %}{% endif %}{% endfor %}
+            {% if monthly_chart %}
+            <div class="bar-chart" role="img" aria-label="Oylik tushum grafigi">
+                {% for row in monthly_chart %}
+                {% set height = ((row.revenue or 0) * 100 / ns_month.max)|round|int %}
+                <div class="chart-column">
+                    <div class="chart-value">{{ row.revenue|short_uzs }}</div>
+                    <div class="chart-track"><span style="height: {{ height if height > 4 else 4 }}%"></span></div>
+                    <small>{{ row.period }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="report-list">
+                {% for row in monthly %}
+                <div class="report-row"><strong>{{ row.period }}</strong><span>{{ row.orders }} buyurtma · {{ row.revenue|uzs }} so'm</span></div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="report-empty">
+                <strong>Oylik tushum yo'q</strong>
+                <p>Bu davr uchun oylik ma'lumot hali yig'ilmagan.</p>
+            </div>
+            {% endif %}
+        </article>
+    </section>
+
+    <section class="account-list-card report-section" id="reportTabTop" data-report-panel="top">
+        <div class="report-heading"><div><span class="drawer-eyebrow">Mahsulotlar</span><h2>Eng ko'p sotilgan</h2></div></div>
+        {% if top_products %}
+        <div class="report-table-wrap">
+            <table class="report-table">
+                <thead>
+                    <tr><th>#</th><th>Mahsulot</th><th>Soni</th><th>Tushum</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in top_products %}
+                    <tr>
+                        <td data-label="#">{{ loop.index }}</td>
+                        <td data-label="Mahsulot">{{ item.title }}</td>
+                        <td data-label="Soni">{{ item.quantity }}</td>
+                        <td data-label="Tushum">{{ item.revenue|uzs }} so'm</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="report-empty">
+            <strong>Sotuvlar yo'q</strong>
+            <p>Bekor qilinmagan buyurtmalar paydo bo'lsa, eng ko'p sotilgan mahsulotlar shu yerda chiqadi.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="account-list-card report-section" id="reportTabOrders" data-report-panel="orders">
+        <div class="account-list-heading">
+            <div><span class="drawer-eyebrow">Buyurtmalar</span><h2>Tanlangan davr</h2></div>
+            <span class="role-badge">{{ orders|length }} ta{% if status %} · {{ status }}{% endif %}{% if focus == 'customers' %} · mijozlar{% endif %}</span>
+        </div>
+        {% if orders %}
+        <div class="report-table-wrap">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Raqam</th>
+                        <th>Mijoz</th>
+                        <th>Manzil</th>
+                        <th>Mahsulotlar</th>
+                        <th>Jami</th>
+                        <th>To'lov</th>
+                        <th>Yetkazish</th>
+                        <th>Holat</th>
+                        <th>Sana</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td data-label="Raqam"><strong>#{{ order.id }}</strong></td>
+                        <td data-label="Mijoz">{{ order.customer_name }}<small>{{ order.phone }}</small></td>
+                        <td data-label="Manzil">{{ order.city or 'Toshkent' }}<small>{{ order.address }}</small></td>
+                        <td data-label="Mahsulotlar">
+                            {% for item in order.parsed_items %}
+                            <span class="report-item">{{ item.title }} × {{ item.quantity }}</span>
+                            {% else %}
+                            <span class="report-item">Mahsulot yozuvi yo'q</span>
+                            {% endfor %}
+                        </td>
+                        <td data-label="Jami">{{ order.total|uzs }} so'm</td>
+                        <td data-label="To'lov">{{ order.payment }}</td>
+                        <td data-label="Yetkazish">{{ order.delivery_type or 'Topshirish punkti' }}</td>
+                        <td data-label="Holat"><span class="status-pill status-{{ order.status|replace(' ', '-')|lower }}">{{ order.status }}</span></td>
+                        <td data-label="Sana">{{ order.created_at }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="report-empty">
+            <strong>Buyurtma topilmadi</strong>
+            <p>Filtrni kengaytiring yoki yangi buyurtma kelishini kuting.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="account-list-card report-section" id="reportTabAudit" data-report-panel="audit">
+        <div class="account-list-heading">
+            <div>
+                <span class="drawer-eyebrow">Audit</span>
+                <h2>{% if is_admin %}Xodimlar harakatlari{% else %}Mening amallarim{% endif %}</h2>
+            </div>
+            <span class="role-badge">{% if is_admin %}To'liq jurnal{% else %}Faqat o'zingiz{% endif %}</span>
+        </div>
+        <p class="report-note">{% if is_admin %}Admin barcha audit yozuvlarini ko'radi. Menejer nomi bo'yicha toraytirish mumkin.{% else %}Siz buyurtma holatlarini ko'rasiz va jurnalda faqat o'z amallaringiz chiqadi.{% endif %}</p>
+        {% if activity %}
+        <div class="report-table-wrap">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Kim</th>
+                        <th>Qachon</th>
+                        <th>Amal</th>
+                        <th>Tafsilot</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in activity %}
+                    <tr>
+                        <td data-label="Kim">{{ row.actor_name }}<small>{{ row.username }}</small></td>
+                        <td data-label="Qachon">{{ row.created_at }}</td>
+                        <td data-label="Amal">{{ row.action }}</td>
+                        <td data-label="Tafsilot">{{ row.details or "—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="report-empty">
+            <strong>Jurnal bo'sh</strong>
+            <p>Bu davrda saqlangan amal yo'q. Buyurtma holati, mahsulot va parol o'zgarishlari shu yerda paydo bo'ladi.</p>
+        </div>
+        {% endif %}
+    </section>
+</main>
+<button class="theme-fab" type="button" data-theme-toggle="icon" title="Tungi / kunduzgi rejim" aria-label="Mavzuni almashtirish"></button>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+<script>
+(function () {
+    'use strict';
+    var tabs = document.querySelectorAll('.report-tab');
+    var panels = document.querySelectorAll('[data-report-panel]');
+    var STORAGE_KEY = 'mahsud2012_report_tab';
+
+    function activate(name, persist) {
+        var found = false;
+        tabs.forEach(function (tab) {
+            var on = tab.dataset.reportTab === name;
+            if (on) found = true;
+            tab.classList.toggle('is-active', on);
+            tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        if (!found) return;
+        panels.forEach(function (panel) {
+            panel.hidden = panel.dataset.reportPanel !== name;
+        });
+        if (persist) {
+            try { localStorage.setItem(STORAGE_KEY, name); } catch (e) {}
+        }
+    }
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            activate(tab.dataset.reportTab, true);
+        });
+    });
+
+    var saved = null;
+    try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    activate(saved || 'charts', false);
+})();
+</script>
+</body>
+</html>

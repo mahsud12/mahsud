@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mahsud2012 — Onlayn marketpleys</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+    <!-- Top Utility Bar (Uzum style) -->
+    <div class="utility-bar">
+        <div class="container utility-inner">
+            <div class="utility-left">
+                <button class="city-trigger" id="openCityModal" type="button">
+                    <span class="pin-icon">📍</span>
+                    <span>Shahar: <strong id="selectedCityLabel">Toshkent</strong></span>
+                </button>
+                <button class="utility-link" id="openPickupPoints" type="button">Topshirish punktlari</button>
+            </div>
+            <div class="utility-center">
+                Buyurtmangizni 1 kunda bepul yetkazib beramiz!
+            </div>
+            <div class="utility-right">
+                <button class="utility-link" id="openMyOrders" type="button">Buyurtmalarim</button>
+                <button class="utility-link theme-toggle-top" id="themeButton" type="button" data-theme-toggle="full" title="Mavzuni almashtirish">☾ Tungi rejim</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Sticky Header -->
+    <header class="header">
+        <nav class="navbar container">
+            <div class="nav-brand-group">
+                <a class="logo" href="{{ url_for('homepage') }}" aria-label="mahsud2012 bosh sahifa">
+                    <span class="logo-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" width="28" height="28">
+                            <rect width="32" height="32" rx="9" fill="#7000FF"/>
+                            <path d="M9 21V11.5h2.6l4.4 5.8 4.4-5.8H23V21h-2.5v-5.7l-3.7 4.8h-1.6l-3.7-4.8V21H9z" fill="#fff"/>
+                        </svg>
+                    </span>
+                    <span class="logo-text">mahsud<span>2012</span></span>
+                </a>
+
+                <div class="catalog-menu-wrap">
+                    <button class="catalog-button" id="catalogToggle" type="button" aria-expanded="false">
+                        <span class="catalog-icon" aria-hidden="true">☰</span>
+                        <span>Katalog</span>
+                    </button>
+                    <div class="catalog-dropdown" id="catalogDropdown" hidden>
+                        <div class="catalog-dropdown-head">
+                            <strong>Barcha toifalar</strong>
+                            <span>mahsud2012 katalogi</span>
+                        </div>
+                        <div class="catalog-dropdown-grid">
+                            {% set cat_icons = {
+                                'Barchasi': '⊞',
+                                'Telefon': '📱',
+                                'Noutbuk': '💻',
+                                'Televizor': '📺',
+                                'Aqlli soat': '⌚',
+                                'Quloqchin': '🎧',
+                                'Planshet': '📲',
+                                'Aksessuar': '🔋'
+                            } %}
+                            {% for category in categories %}
+                            <button class="catalog-menu-item" type="button" data-category="{{ category }}">
+                                <span class="cat-emoji">{{ cat_icons.get(category, '📦') }}</span>
+                                <span class="cat-label">{{ category }}</span>
+                                <small>{{ category_counts.get(category, 0) }}</small>
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <div class="catalog-dropdown-foot">
+                            <button class="catalog-quick-filter" type="button" data-quick="discount">🔥 Chegirmadagi tovarlar</button>
+                            <button class="catalog-quick-filter" type="button" data-quick="top">★ Yuqori reyting</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Big Search Bar with Live Dropdown -->
+            <div class="search-wrap">
+                <label class="search-box" for="productSearch">
+                    <input id="productSearch" type="search" placeholder="Mahsulotlar va turkumlar izlash" autocomplete="off">
+                    <button class="search-submit-btn" id="searchSubmitBtn" type="button" aria-label="Qidirish">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+                        </svg>
+                    </button>
+                </label>
+                <div class="search-suggestions" id="searchSuggestions" hidden></div>
+            </div>
+
+            <!-- Right User Actions -->
+            <div class="nav-actions">
+                {% if is_manager %}
+                <button class="admin-discount-button" id="openDiscountManager" type="button" title="Chegirma / Foiz qiluvchi">
+                    <span>%</span> Chegirma
+                </button>
+                {% endif %}
+                {% if session.get('user_id') %}
+                <div class="profile-menu-wrap">
+                    <button class="nav-action-pill" id="profileMenuBtn" type="button" aria-expanded="false">
+                        <span class="nav-ico">👤</span>
+                        <span class="nav-label">{{ current_user_name or 'Profil' }}</span>
+                        {% if is_admin %}
+                        <span class="nav-role-tag admin">Admin</span>
+                        {% elif is_manager %}
+                        <span class="nav-role-tag manager">Menejer</span>
+                        {% endif %}
+                    </button>
+                    <div class="profile-dropdown" id="profileDropdown" hidden>
+                        <div class="profile-dropdown-head">
+                            <strong>{{ current_user_name }}</strong>
+                            <small>{{ 'Administrator' if is_admin else ('Menejer' if is_manager else 'Xaridor') }}</small>
+                        </div>
+                        <button class="profile-drop-item" id="dropdownMyOrders" type="button">📦 Mening buyurtmalarim</button>
+                        {% if is_manager %}
+                        <a class="profile-drop-item" href="{{ url_for('admin_dashboard') }}">▦ Boshqaruv markazi</a>
+                        <a class="profile-drop-item" href="{{ url_for('add_product') }}">+ Mahsulot qo'shish</a>
+                        <button class="profile-drop-item js-open-discount" type="button">% Chegirmalar (Foiz)</button>
+                        <a class="profile-drop-item" href="{{ url_for('change_password_page') }}">🔑 Parolni o'zgartirish</a>
+                        {% endif %}
+                        {% if is_admin %}
+                        <a class="profile-drop-item" href="{{ url_for('admin_users') }}">♟ Akkauntlar</a>
+                        {% endif %}
+                        <a class="profile-drop-item danger" href="{{ url_for('admin_logout') }}">↪ Chiqish</a>
+                    </div>
+                </div>
+                {% else %}
+                <a class="nav-action-pill" href="{{ url_for('admin_login') }}">
+                    <span class="nav-ico">👤</span>
+                    <span class="nav-label">Kirish</span>
+                </a>
+                {% endif %}
+
+                <button class="nav-action-pill" id="favoritesButton" type="button" title="Saralanganlar">
+                    <span class="nav-ico">♡</span>
+                    <span class="nav-label">Saralangan</span>
+                    <b class="pill-badge" id="favoriteCount">0</b>
+                </button>
+
+                <button class="nav-action-pill cart-pill" id="openCart" type="button" aria-label="Savat">
+                    <span class="nav-ico">🛒</span>
+                    <span class="nav-label">Savat</span>
+                    <span class="pill-badge accent" id="cartCount">0</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Category Quick Strip -->
+        <div class="container category-strip-wrap">
+            <div class="category-list" aria-label="Kategoriyalar">
+                <button class="category-chip promo-chip" id="discountOnlyChip" type="button">🔥 Hafta tovarlari</button>
+                {% for category in categories %}
+                <button class="category-chip {{ 'active' if loop.first else '' }}" type="button" data-category="{{ category }}">{{ category }}</button>
+                {% endfor %}
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Uzum-style Hero Carousel Banner -->
+        <section class="banner-carousel" aria-label="Aksiyalar">
+            <div class="banner-track" id="bannerTrack">
+                <article class="banner-slide slide-purple">
+                    <div class="banner-content">
+                        <span class="banner-pill">MAHSUD2012 · CHILLA BOZOR</span>
+                        <h1>Katta texno-chegirmalar — 25% gacha</h1>
+                        <p>Eng so'nggi smartfonlar, noutbuklar va gadjetlar endi 1 kunda bepul yetkazib berish bilan.</p>
+                        <button class="banner-cta" type="button" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">Xaridni boshlash →</button>
+                    </div>
+                    <div class="banner-visual">
+                        <div class="banner-circle">-25%</div>
+                    </div>
+                </article>
+
+                <article class="banner-slide slide-violet">
+                    <div class="banner-content">
+                        <span class="banner-pill">MUDDATLI TO'LOV · 0%</span>
+                        <h1>Bugun oling, 12 oy davomida to'lang</h1>
+                        <p>Boshlang'ich to'lovsiz va ortiqcha hujjatlarsiz qulay oylik to'lovlar.</p>
+                        <button class="banner-cta" type="button" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">Mahsulotlarni ko'rish →</button>
+                    </div>
+                    <div class="banner-visual">
+                        <div class="banner-circle yellow">0%</div>
+                    </div>
+                </article>
+
+                <article class="banner-slide slide-dark">
+                    <div class="banner-content">
+                        <span class="banner-pill">TEZKOR YETKAZIB BERISH</span>
+                        <h1>O'zbekiston bo'ylab topshirish punktlari</h1>
+                        <p>Toshkent, Samarqand, Buxoro va barcha viloyatlarga ertasi kuniyoq yetkazamiz.</p>
+                        <button class="banner-cta" type="button" onclick="document.getElementById('openCityModal').click()">Shaharni tanlash →</button>
+                    </div>
+                    <div class="banner-visual">
+                        <div class="banner-circle">1 kun</div>
+                    </div>
+                </article>
+            </div>
+            <button class="banner-arrow prev" id="bannerPrev" type="button" aria-label="Oldingi">‹</button>
+            <button class="banner-arrow next" id="bannerNext" type="button" aria-label="Keyingi">›</button>
+            <div class="banner-dots" id="bannerDots">
+                <button class="active" type="button" data-slide="0" aria-label="1-slayd"></button>
+                <button type="button" data-slide="1" aria-label="2-slayd"></button>
+                <button type="button" data-slide="2" aria-label="3-slayd"></button>
+            </div>
+        </section>
+
+        <!-- Catalog Title & Controls -->
+        <section class="catalog-head" id="catalog">
+            <div class="catalog-title-block">
+                <h2 id="catalogHeading">Mashhur mahsulotlar</h2>
+                <span class="product-count"><strong id="visibleCount">{{ products|length }}</strong> ta mahsulot</span>
+            </div>
+            <div class="catalog-controls">
+                {% if is_manager %}
+                <button class="manager-quick-btn discount-pill js-open-discount" type="button">% Foiz / Chegirma</button>
+                <a class="manager-quick-btn" href="{{ url_for('add_product') }}">+ Mahsulot</a>
+                <a class="manager-quick-btn secondary" href="{{ url_for('admin_dashboard') }}">Boshqaruv</a>
+                {% endif %}
+                <select class="sort-select" id="sortSelect" aria-label="Saralash">
+                    <option value="default">Ommabop</option>
+                    <option value="cheap">Avval arzon</option>
+                    <option value="expensive">Avval qimmat</option>
+                    <option value="rating">Yuqori reyting</option>
+                    <option value="discount">Katta chegirma</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Uzum-Style Product Grid -->
+        <section class="product-grid" id="productGrid">
+            {% for product in products %}
+            <article class="product-card"
+                     data-id="{{ product.id }}"
+                     data-title="{{ product.title }}"
+                     data-category="{{ product.category }}"
+                     data-price="{{ product.final_price }}"
+                     data-original-price="{{ product.price }}"
+                     data-discount="{{ product.discount if product.discount_active else 0 }}"
+                     data-monthly="{{ product.monthly_price }}"
+                     data-rating="{{ product.rating }}"
+                     data-reviews="{{ product.reviews }}"
+                     data-stock="{{ product.stock }}"
+                     data-status="{{ product.status }}">
+
+                <div class="product-image-wrap">
+                    <img class="product-image" src="{{ product.image }}" alt="{{ product.title }}" loading="lazy" onerror="this.src='/static/demo/phone_s24.svg'">
+                    <button class="favorite-button" type="button" aria-label="Saralanganlarga qo'shish" data-id="{{ product.id }}">♡</button>
+                    {% if product.status == 'Tugadi' or product.stock <= 0 %}
+                    <span class="uzum-badge sold">Tugadi</span>
+                    {% elif product.discount_active %}
+                    <span class="uzum-badge sale">-{{ product.discount }}% · Aksiya</span>
+                    {% elif product.status == 'Tavsiya etiladi' %}
+                    <span class="uzum-badge original">Tavsiya</span>
+                    {% else %}
+                    <span class="uzum-badge">{{ product.status }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="product-info">
+                    <h3 class="product-title">{{ product.title }}</h3>
+                    <p class="product-description" hidden>{{ product.description }}</p>
+
+                    <div class="rating-row">
+                        <span class="star-ico">★</span>
+                        <strong class="rating-val">{{ product.rating }}</strong>
+                        <span class="review-cnt">({{ product.reviews }} sharh)</span>
+                    </div>
+
+                    <div class="installment-badge">
+                        {{ product.monthly_price|uzs }} so'm/oyiga
+                    </div>
+
+                    <div class="price-cart-row">
+                        <div class="price-stack">
+                            {% if product.discount_active %}
+                            <span class="old-price">{{ product.price|uzs }} so'm</span>
+                            {% endif %}
+                            <span class="product-price">{{ product.final_price|uzs }} <span class="currency">so'm</span></span>
+                        </div>
+                        <button class="cart-icon-btn" type="button"
+                                title="{{ 'Sotuvda yo\'q' if product.status == 'Tugadi' or product.stock <= 0 else 'Savatga qo\'shish' }}"
+                                {{ 'disabled' if product.status == 'Tugadi' or product.stock <= 0 else '' }}>
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>
+                                <path d="M3 4h2l2.4 10.5a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.4-1.1L21 7H6"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    {% if is_manager %}
+                    <div class="admin-actions">
+                        <a href="{{ url_for('edit_product', product_id=product.id) }}">Tahrirlash</a>
+                        <form action="{{ url_for('delete_product', product_id=product.id) }}" method="POST" onsubmit="return confirm('Mahsulot o`chirilsinmi?')">
+                            <button type="submit">O'chirish</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+            {% else %}
+            <div class="empty-state">
+                <h2>Hozircha mahsulot yo'q</h2>
+                <p>Tez orada yangi mahsulotlar qo'shiladi</p>
+                {% if is_manager %}<a class="add-button" href="{{ url_for('add_product') }}">Mahsulot qo'shish</a>{% endif %}
+            </div>
+            {% endfor %}
+        </section>
+
+        <div class="empty-filter-state" id="emptyFilterState" hidden>
+            <h3>So'rovingiz bo'yicha mahsulot topilmadi</h3>
+            <p>Qidiruv matnini o'zgartiring yoki barcha toifalarni ko'ring</p>
+            <button class="banner-cta reset-filters-btn" id="resetFiltersBtn" type="button">Filtrlarni tozalash</button>
+        </div>
+    </main>
+
+    <!-- Uzum-style Clean Footer -->
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="logo footer-logo"><span class="logo-text">mahsud<span>2012</span></span></div>
+                <p class="footer-note">O'zbekistondagi tezkor va qulay onlayn marketpleys. 1 kunda bepul yetkazib berish va qulay muddatli to'lov.</p>
+            </div>
+            <div>
+                <h4>Xaridorlarga</h4>
+                <button class="footer-link-btn" type="button" onclick="document.getElementById('openPickupPoints').click()">Topshirish punktlari</button>
+                <button class="footer-link-btn" type="button" onclick="document.getElementById('openMyOrders').click()">Buyurtmalarim</button>
+                <a href="{{ url_for('register_page') }}">Ro'yxatdan o'tish</a>
+            </div>
+            <div>
+                <h4>Boshqaruv</h4>
+                <a href="{{ url_for('admin_login') }}">Kabinetga kirish</a>
+                {% if is_manager %}
+                <a href="{{ url_for('admin_dashboard') }}">Boshqaruv markazi</a>
+                <a href="{{ url_for('admin_orders') }}">Buyurtmalar</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="container footer-bottom">
+            <span>© 2026 mahsud2012 Marketpleys</span>
+            <span>Barcha huquqlar himoyalangan</span>
+        </div>
+    </footer>
+
+    <div class="page-overlay" id="pageOverlay"></div>
+
+    <!-- Cart Drawer -->
+    <aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
+        <div class="drawer-header">
+            <div>
+                <span class="drawer-eyebrow">mahsud2012 savati</span>
+                <h2>Savat</h2>
+            </div>
+            <button class="close-button" id="closeCart" type="button" aria-label="Yopish">×</button>
+        </div>
+        <div class="delivery-banner-mini">
+            <span>🚚</span>
+            <span id="cartDeliveryInfo">Topshirish punktiga 1 kunda bepul yetkazamiz</span>
+        </div>
+        <div class="cart-items" id="cartItems">
+            <div class="cart-empty"><span>🛒</span><p>Savat bo‘sh</p></div>
+        </div>
+        <div class="drawer-footer">
+            <div class="cart-total"><span>Jami:</span><strong id="cartTotal">0 so'm</strong></div>
+            <div class="cart-monthly-note" id="cartMonthlyNote"></div>
+            <button class="checkout-button" id="openCheckout" type="button">Rasmiylashtirishga o'tish</button>
+        </div>
+    </aside>
+
+    <!-- Rich Uzum-style Product Modal with Installment Calculator & Reviews -->
+    <dialog class="product-modal" id="productModal">
+        <button class="modal-close" type="button" aria-label="Yopish">×</button>
+        <div class="modal-layout">
+            <div class="modal-media">
+                <img id="modalImage" src="" alt="">
+                <span class="modal-stock-pill" id="modalStock"></span>
+            </div>
+            <div class="modal-content">
+                <div class="modal-top-meta">
+                    <span class="modal-label" id="modalCategory"></span>
+                    <div class="modal-rating" id="modalRating"></div>
+                </div>
+                <h2 id="modalTitle"></h2>
+                <p class="modal-desc" id="modalDescription"></p>
+
+                <div class="modal-price-box">
+                    <div>
+                        <span class="old-price" id="modalOldPrice" hidden></span>
+                        <strong class="modal-final-price" id="modalPrice"></strong>
+                    </div>
+                    <span class="uzum-badge sale" id="modalDiscountBadge" hidden></span>
+                </div>
+
+                <!-- Installment calculator -->
+                <div class="installment-box">
+                    <div class="installment-tabs">
+                        <button class="inst-tab active" type="button" data-months="12">12 oy</button>
+                        <button class="inst-tab" type="button" data-months="6">6 oy</button>
+                        <button class="inst-tab" type="button" data-months="3">3 oy</button>
+                    </div>
+                    <div class="installment-result">
+                        <span>Muddatli to'lov:</span>
+                        <strong id="modalMonthlyPrice">0 so'm/oyiga</strong>
+                    </div>
+                </div>
+
+                <div class="modal-buy-actions">
+                    <button class="checkout-button modal-add-cart" id="modalAddCartBtn" type="button">Savatga qo'shish</button>
+                    <button class="modal-fav-btn" id="modalFavBtn" type="button" aria-label="Saralangan">♡</button>
+                </div>
+
+                <!-- Customer Reviews Section -->
+                <div class="modal-reviews">
+                    <h3>Mijozlar sharhlari</h3>
+                    <div class="reviews-list" id="modalReviewsList">
+                        <p class="reviews-empty">Sharhlar yuklanmoqda...</p>
+                    </div>
+                    <form class="review-form" id="reviewForm">
+                        <div class="review-form-row">
+                            <input name="customer_name" placeholder="Ismingiz" value="{{ current_user_name or '' }}" required>
+                            <select name="rating" aria-label="Baho">
+                                <option value="5">★★★★★ (5)</option>
+                                <option value="4">★★★★☆ (4)</option>
+                                <option value="3">★★★☆☆ (3)</option>
+                                <option value="2">★★☆☆☆ (2)</option>
+                                <option value="1">★☆☆☆☆ (1)</option>
+                            </select>
+                        </div>
+                        <div class="review-form-submit">
+                            <input name="comment" placeholder="Mahsulot haqida fikringiz..." required minlength="3">
+                            <button class="save-button compact-button" type="submit">Yuborish</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Checkout Modal -->
+    <dialog class="checkout-modal" id="checkoutModal">
+        <form id="checkoutForm">
+            <div class="drawer-header">
+                <div><span class="drawer-eyebrow">Rasmiylashtirish</span><h2>Buyurtma berish</h2></div>
+                <button class="modal-close checkout-close" type="button">×</button>
+            </div>
+            <div class="checkout-fields">
+                <label>Yetkazib berish usuli
+                    <select name="delivery_type" id="checkoutDeliveryType">
+                        <option value="Topshirish punkti">Topshirish punktiga (1 kunda bepul)</option>
+                        <option value="Kuryer">Kuryer orqali eshikgacha</option>
+                    </select>
+                </label>
+                <label>Shahar
+                    <select name="city" id="checkoutCity">
+                        {% for city in cities %}
+                        <option value="{{ city }}">{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>Ismingiz<input name="customer_name" value="{{ current_user_name or '' }}" required></label>
+                <label>Telefon raqam<input name="phone" type="tel" value="{{ current_user_phone or '' }}" placeholder="+998901234567" required></label>
+                <label id="addressFieldLabel">Topshirish punkti / Manzil<textarea name="address" id="checkoutAddress" placeholder="Masalan: Chilonzor, Bunyodkor ko'chasi 12" required></textarea></label>
+                <label>To‘lov turi
+                    <select name="payment">
+                        <option value="Uzum Nasiya">Uzum Nasiya (Bo'lib to'lash)</option>
+                        <option value="Uzcard / Humo">Uzcard / Humo karta</option>
+                        <option value="Click">Click</option>
+                        <option value="Payme">Payme</option>
+                        <option value="Naqd">Qabul qilishda naqd</option>
+                    </select>
+                </label>
+            </div>
+            <button class="checkout-button" type="submit">Buyurtmani tasdiqlash</button>
+        </form>
+    </dialog>
+
+    <!-- City & Pickup Point Modal -->
+    <dialog class="checkout-modal city-modal" id="cityModal">
+        <div class="drawer-header">
+            <div><span class="drawer-eyebrow">Yetkazib berish hududi</span><h2>Shaharni tanlang</h2></div>
+            <button class="modal-close city-close" type="button">×</button>
+        </div>
+        <div class="city-modal-body">
+            <p class="city-hint">Tanlangan shaharda topshirish punktlari ertasi kuni bepul yetkazib berishni ta'minlaydi.</p>
+            <div class="city-grid">
+                {% for city in cities %}
+                <button class="city-option" type="button" data-city="{{ city }}">
+                    <strong>{{ city }}</strong>
+                    <small>1 kunda bepul yetkazish</small>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </dialog>
+
+    <!-- My Orders Modal -->
+    <dialog class="checkout-modal orders-modal" id="myOrdersModal">
+        <div class="drawer-header">
+            <div><span class="drawer-eyebrow">mahsud2012 kabinet</span><h2>Buyurtmalarim</h2></div>
+            <button class="modal-close orders-close" type="button">×</button>
+        </div>
+        <div class="orders-modal-body">
+            {% if not session.get('user_id') %}
+            <form class="orders-lookup-form" id="ordersLookupForm">
+                <input id="ordersLookupPhone" type="tel" placeholder="Telefon raqam (+998...)" required>
+                <button class="save-button compact-button" type="submit">Tekshirish</button>
+            </form>
+            {% endif %}
+            <div class="my-orders-list" id="myOrdersList">
+                <p class="reviews-empty">Buyurtmalar ro'yxatini ko'rish uchun kiring yoki telefon raqam kiriting.</p>
+            </div>
+        </div>
+    </dialog>
+
+    {% if is_manager %}
+    <dialog class="discount-manager" id="discountManager">
+        <form id="discountForm">
+            <div class="discount-manager-header">
+                <div><span class="drawer-eyebrow">Admin boshqaruvi</span><h2>Mahsulotlarga chegirma</h2></div>
+                <button class="modal-close discount-manager-close" type="button">×</button>
+            </div>
+
+            <div class="discount-manager-body">
+                <div class="discount-toolbar">
+                    <label class="discount-select-all"><input id="selectAllDiscount" type="checkbox"> <strong>Barcha mahsulotlarni tanlash</strong></label>
+                    <span class="discount-selected-count" id="discountSelectedCount">Tanlangan: 0 ta</span>
+                </div>
+                <input class="discount-search-input" id="discountSearchInput" type="search" placeholder="Mahsulot nomi bo'yicha qidirish...">
+
+                <div class="discount-product-list">
+                    {% for product in products %}
+                    <label class="discount-product-item"
+                           data-title="{{ product.title|lower }}"
+                           data-base-price="{{ product.price }}"
+                           data-current-discount="{{ product.discount if product.discount_active else 0 }}"
+                           data-current-final="{{ product.final_price }}">
+                        <input type="checkbox" name="product_ids" value="{{ product.id }}">
+                        <img src="{{ product.image }}" alt="{{ product.title }}" onerror="this.src='/static/demo/phone_s24.svg'">
+                        <span class="discount-product-info">
+                            <strong>{{ product.title }}</strong>
+                            <small class="discount-price-preview">{{ product.price|uzs }} so'm{% if product.discount_active %} → <b>{{ product.final_price|uzs }} so'm (-{{ product.discount }}%)</b>{% endif %}</small>
+                        </span>
+                        {% if product.discount_active %}<b class="discount-current">-{{ product.discount }}%</b>{% endif %}
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div class="discount-presets" aria-label="Tez foiz tanlash">
+                    <span>Tez foiz:</span>
+                    {% for pct in [5, 10, 15, 20, 30, 50] %}
+                    <button class="discount-preset-btn" type="button" data-pct="{{ pct }}">-{{ pct }}%</button>
+                    {% endfor %}
+                </div>
+
+                <div class="discount-manager-fields">
+                    <label>Chegirma (%)<input id="bulkDiscount" name="discount" type="number" min="1" max="90" value="10" required></label>
+                    <label>Boshlanish<input id="discountStartInput" name="discount_start" type="date" required></label>
+                    <label>Tugash<input id="discountEndInput" name="discount_end" type="date" required></label>
+                </div>
+
+                <p class="discount-validation" id="discountValidation"></p>
+            </div>
+
+            <div class="discount-manager-actions">
+                <button class="remove-discount-button" id="removeDiscounts" type="button">Tanlangandan chegirani olib tashlash</button>
+                <button class="checkout-button" type="submit">Chegirmani qo'llash</button>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
+
+    <!-- Mobile Bottom Nav (Uzum style) -->
+    <nav class="mobile-nav">
+        <a class="active" href="{{ url_for('homepage') }}"><span>⌂</span>Asosiy</a>
+        <button id="mobileCatalog" type="button"><span>☰</span>Katalog</button>
+        <button id="mobileCart" type="button"><span>🛒</span>Savat</button>
+        <button id="mobileFavorites" type="button"><span>♡</span>Saralangan</button>
+        {% if session.get('user_id') %}
+        <button id="mobileOrders" type="button"><span>👤</span>Kabinet</button>
+        {% else %}
+        <a href="{{ url_for('admin_login') }}"><span>👤</span>Kirish</a>
+        {% endif %}
+    </nav>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const $ = selector => document.querySelector(selector);
+        const $$ = selector => [...document.querySelectorAll(selector)];
+        const cartDrawer = $('#cartDrawer'), overlay = $('#pageOverlay'), cartCount = $('#cartCount'), cartItemsEl = $('#cartItems'), cartTotal = $('#cartTotal');
+        const productModal = $('#productModal'), checkoutModal = $('#checkoutModal'), cityModal = $('#cityModal'), myOrdersModal = $('#myOrdersModal');
+        const catalogDropdown = $('#catalogDropdown'), catalogToggle = $('#catalogToggle');
+        const profileDropdown = $('#profileDropdown'), profileMenuBtn = $('#profileMenuBtn');
+        const searchSuggestions = $('#searchSuggestions'), productSearch = $('#productSearch');
+
+        let cart = JSON.parse(localStorage.getItem('mahsud2012_cart') || '[]');
+        let favorites = JSON.parse(localStorage.getItem('mahsud2012_favorites') || '[]');
+        let selectedCity = localStorage.getItem('mahsud2012_city') || 'Toshkent';
+        let favoritesOnly = false;
+        let discountsOnly = false;
+        let activeModalProduct = null;
+        let activeMonths = 12;
+
+        function formatPrice(value) {
+            return Math.round(Number(value) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function showToast(message) {
+            const toast = $('#toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2400);
+        }
+
+        function updateCityUI() {
+            $('#selectedCityLabel').textContent = selectedCity;
+            $('#cartDeliveryInfo').textContent = `${selectedCity} topshirish punktiga 1 kunda bepul yetkazamiz`;
+            const checkoutCity = $('#checkoutCity');
+            if (checkoutCity) checkoutCity.value = selectedCity;
+            $$('.city-option').forEach(btn => btn.classList.toggle('active', btn.dataset.city === selectedCity));
+        }
+
+        updateCityUI();
+
+        /* Banner Carousel */
+        const bannerTrack = $('#bannerTrack');
+        const bannerDots = $$('#bannerDots button');
+        let currentSlide = 0;
+        const totalSlides = bannerDots.length;
+
+        function goToSlide(idx) {
+            currentSlide = (idx + totalSlides) % totalSlides;
+            if (bannerTrack) bannerTrack.style.transform = `translateX(-${currentSlide * 100}%)`;
+            bannerDots.forEach((dot, i) => dot.classList.toggle('active', i === currentSlide));
+        }
+
+        $('#bannerPrev')?.addEventListener('click', () => goToSlide(currentSlide - 1));
+        $('#bannerNext')?.addEventListener('click', () => goToSlide(currentSlide + 1));
+        bannerDots.forEach(dot => dot.addEventListener('click', () => goToSlide(Number(dot.dataset.slide))));
+        setInterval(() => goToSlide(currentSlide + 1), 6500);
+
+        /* Dropdowns (Catalog & Profile) */
+        catalogToggle?.addEventListener('click', e => {
+            e.stopPropagation();
+            const open = catalogDropdown.hidden;
+            catalogDropdown.hidden = !open;
+            catalogToggle.setAttribute('aria-expanded', String(open));
+            if (profileDropdown) profileDropdown.hidden = true;
+        });
+
+        profileMenuBtn?.addEventListener('click', e => {
+            e.stopPropagation();
+            const open = profileDropdown.hidden;
+            profileDropdown.hidden = !open;
+            profileMenuBtn.setAttribute('aria-expanded', String(open));
+            if (catalogDropdown) catalogDropdown.hidden = true;
+        });
+
+        document.addEventListener('click', e => {
+            if (catalogDropdown && !e.target.closest('.catalog-menu-wrap')) {
+                catalogDropdown.hidden = true;
+                catalogToggle?.setAttribute('aria-expanded', 'false');
+            }
+            if (profileDropdown && !e.target.closest('.profile-menu-wrap')) {
+                profileDropdown.hidden = true;
+                profileMenuBtn?.setAttribute('aria-expanded', 'false');
+            }
+            if (searchSuggestions && !e.target.closest('.search-wrap')) {
+                searchSuggestions.hidden = true;
+            }
+        });
+
+        /* Cart Logic */
+        function syncCartWithCatalog() {
+            const cardsById = new Map($$('.product-card').map(card => [card.dataset.id, card]));
+            if (!cardsById.size || !Array.isArray(cart)) return;
+            let changed = false;
+            cart = cart.reduce((acc, item) => {
+                const card = cardsById.get(String(item.id));
+                if (!card) {
+                    changed = true;
+                    return acc;
+                }
+                const livePrice = Number(card.dataset.price);
+                const liveStock = Number(card.dataset.stock || 0);
+                const isOut = card.dataset.status === 'Tugadi' || liveStock <= 0;
+                if (isOut) {
+                    changed = true;
+                    return acc;
+                }
+                const qty = Math.min(Math.max(1, Number(item.quantity) || 1), liveStock);
+                if (qty !== item.quantity || item.price !== livePrice || item.stock !== liveStock || item.title !== card.dataset.title) {
+                    changed = true;
+                }
+                acc.push({
+                    id: String(item.id),
+                    title: card.dataset.title,
+                    price: livePrice,
+                    image: card.querySelector('.product-image')?.src || item.image,
+                    stock: liveStock,
+                    quantity: qty
+                });
+                return acc;
+            }, []);
+            if (changed) {
+                localStorage.setItem('mahsud2012_cart', JSON.stringify(cart));
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('mahsud2012_cart', JSON.stringify(cart));
+            renderCart();
+        }
+
+        function addCardToCart(card, btn) {
+            const stock = Number(card.dataset.stock || 0);
+            const status = card.dataset.status;
+            if (status === 'Tugadi' || stock <= 0) {
+                showToast('Bu mahsulot sotuvda tugagan');
+                return;
+            }
+            const id = card.dataset.id;
+            const existing = cart.find(item => item.id === id);
+            if (existing) {
+                if (existing.quantity >= stock) {
+                    showToast(`Omborda faqat ${stock} dona mavjud`);
+                    return;
+                }
+                existing.quantity += 1;
+            } else {
+                cart.push({
+                    id,
+                    title: card.dataset.title,
+                    price: Number(card.dataset.price),
+                    image: card.querySelector('.product-image').src,
+                    stock,
+                    quantity: 1
+                });
+            }
+            saveCart();
+            showToast('Mahsulot savatga qo‘shildi');
+            if (btn) {
+                btn.classList.add('added');
+                setTimeout(() => btn.classList.remove('added'), 1100);
+            }
+        }
+
+        function renderCart() {
+            cartCount.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+            if (!cart.length) {
+                cartItemsEl.innerHTML = '<div class="cart-empty"><span>🛒</span><p>Savatda hozircha mahsulot yo‘q</p></div>';
+                cartTotal.textContent = '0 so\'m';
+                $('#cartMonthlyNote').textContent = '';
+                return;
+            }
+            cartItemsEl.innerHTML = cart.map((item, index) => `
+                <article class="cart-item">
+                    <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}">
+                    <div class="cart-item-info">
+                        <h3>${escapeHtml(item.title)}</h3>
+                        <strong>${formatPrice(item.price)} so'm</strong>
+                        <div class="quantity-control">
+                            <button type="button" data-action="minus" data-index="${index}">−</button>
+                            <span>${item.quantity}</span>
+                            <button type="button" data-action="plus" data-index="${index}">+</button>
+                        </div>
+                    </div>
+                    <button class="remove-item" type="button" data-index="${index}" aria-label="O'chirish">×</button>
+                </article>
+            `).join('');
+
+            const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            cartTotal.textContent = formatPrice(total) + ' so\'m';
+            $('#cartMonthlyNote').textContent = `Muddatli to'lov: ${formatPrice(Math.ceil(total / 12))} so'm/oyiga (12 oy)`;
+
+            $$('.remove-item').forEach(button => button.addEventListener('click', () => {
+                cart.splice(Number(button.dataset.index), 1);
+                saveCart();
+            }));
+            $$('.quantity-control button').forEach(button => button.addEventListener('click', () => {
+                const idx = Number(button.dataset.index);
+                const item = cart[idx];
+                if (button.dataset.action === 'plus') {
+                    if (item.stock && item.quantity >= item.stock) {
+                        showToast(`Omborda faqat ${item.stock} dona mavjud`);
+                        return;
+                    }
+                    item.quantity += 1;
+                } else {
+                    item.quantity -= 1;
+                }
+                if (item.quantity < 1) cart.splice(idx, 1);
+                saveCart();
+            }));
+        }
+
+        function closePanels() {
+            cartDrawer.classList.remove('open');
+            cartDrawer.setAttribute('aria-hidden', 'true');
+            overlay.classList.remove('active');
+            [productModal, checkoutModal, cityModal, myOrdersModal, $('#discountManager')].forEach(d => { if (d?.open) d.close(); });
+        }
+
+        [productModal, checkoutModal, cityModal, myOrdersModal, $('#discountManager')].forEach(dialog => {
+            dialog?.addEventListener('close', () => overlay.classList.remove('active'));
+        });
+
+        function openCart() {
+            closePanels();
+            cartDrawer.classList.add('open');
+            cartDrawer.setAttribute('aria-hidden', 'false');
+            overlay.classList.add('active');
+        }
+
+        $('#openCart').addEventListener('click', openCart);
+        $('#mobileCart').addEventListener('click', openCart);
+        $('#closeCart').addEventListener('click', closePanels);
+        overlay.addEventListener('click', closePanels);
+
+        $$('.cart-icon-btn').forEach(btn => btn.addEventListener('click', e => {
+            e.stopPropagation();
+            if (btn.disabled) return;
+            addCardToCart(btn.closest('.product-card'), btn);
+        }));
+
+        /* Favorites */
+        function renderFavorites() {
+            $('#favoriteCount').textContent = favorites.length;
+            $$('.favorite-button').forEach(button => {
+                const active = favorites.includes(button.dataset.id);
+                button.classList.toggle('active', active);
+                button.textContent = active ? '♥' : '♡';
+            });
+            if (activeModalProduct) {
+                const active = favorites.includes(activeModalProduct.dataset.id);
+                $('#modalFavBtn').classList.toggle('active', active);
+                $('#modalFavBtn').textContent = active ? '♥' : '♡';
+            }
+        }
+
+        function toggleFavorite(id) {
+            favorites = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites, id];
+            localStorage.setItem('mahsud2012_favorites', JSON.stringify(favorites));
+            renderFavorites();
+            showToast(favorites.includes(id) ? 'Saralanganlarga qo‘shildi' : 'Saralanganlardan olib tashlandi');
+            if (favoritesOnly) applyCatalogFilters();
+        }
+
+        $$('.favorite-button').forEach(button => button.addEventListener('click', e => {
+            e.stopPropagation();
+            toggleFavorite(button.dataset.id);
+        }));
+
+        /* Catalog Filtering & Live Search Suggestions */
+        function selectCategory(cat) {
+            $$('.category-chip[data-category]').forEach(item => item.classList.toggle('active', item.dataset.category === cat));
+            $('#catalogHeading').textContent = cat === 'Barchasi' ? 'Mashhur mahsulotlar' : cat;
+            applyCatalogFilters();
+        }
+
+        function applyCatalogFilters() {
+            const query = (productSearch?.value || '').trim().toLowerCase();
+            const activeCategory = $('.category-chip.active')?.dataset.category || 'Barchasi';
+            let visible = 0;
+
+            $$('.product-card').forEach(card => {
+                const title = card.dataset.title.toLowerCase();
+                const desc = card.querySelector('.product-description').textContent.toLowerCase();
+                const cat = card.dataset.category.toLowerCase();
+                const matchesQuery = !query || title.includes(query) || desc.includes(query) || cat.includes(query);
+                const matchesCategory = activeCategory === 'Barchasi' || card.dataset.category === activeCategory;
+                const matchesFavorites = !favoritesOnly || favorites.includes(card.dataset.id);
+                const matchesDiscount = !discountsOnly || Number(card.dataset.discount) > 0;
+                const show = matchesQuery && matchesCategory && matchesFavorites && matchesDiscount;
+                card.hidden = !show;
+                if (show) visible++;
+            });
+
+            $('#visibleCount').textContent = visible;
+            $('#emptyFilterState').hidden = visible > 0 || $$('.product-card').length === 0;
+        }
+
+        function updateSearchSuggestions() {
+            const query = productSearch.value.trim().toLowerCase();
+            if (!query) {
+                searchSuggestions.hidden = true;
+                return;
+            }
+            const matches = $$('.product-card').filter(c =>
+                c.dataset.title.toLowerCase().includes(query) || c.dataset.category.toLowerCase().includes(query)
+            ).slice(0, 6);
+
+            if (!matches.length) {
+                searchSuggestions.innerHTML = '<div class="search-empty">Hech narsa topilmadi</div>';
+            } else {
+                searchSuggestions.innerHTML = matches.map(c => `
+                    <button class="search-suggest-item" type="button" data-id="${escapeHtml(c.dataset.id)}">
+                        <img src="${escapeHtml(c.querySelector('.product-image').src)}" alt="">
+                        <div>
+                            <strong>${escapeHtml(c.dataset.title)}</strong>
+                            <small>${escapeHtml(c.dataset.category)}</small>
+                        </div>
+                        <span>${formatPrice(c.dataset.price)} so'm</span>
+                    </button>
+                `).join('');
+                $$('.search-suggest-item').forEach(btn => btn.addEventListener('click', () => {
+                    const target = $(`.product-card[data-id="${btn.dataset.id}"]`);
+                    searchSuggestions.hidden = true;
+                    if (target) openProductModal(target);
+                }));
+            }
+            searchSuggestions.hidden = false;
+        }
+
+        productSearch?.addEventListener('input', () => {
+            applyCatalogFilters();
+            updateSearchSuggestions();
+        });
+        $('#searchSubmitBtn')?.addEventListener('click', () => {
+            applyCatalogFilters();
+            searchSuggestions.hidden = true;
+            $('#catalog').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        $('#favoritesButton').addEventListener('click', () => {
+            favoritesOnly = !favoritesOnly;
+            $('#favoritesButton').classList.toggle('active-filter', favoritesOnly);
+            applyCatalogFilters();
+            showToast(favoritesOnly ? (favorites.length ? 'Faqat saralangan mahsulotlar' : 'Saralanganlar ro‘yxati bo‘sh') : 'Barcha mahsulotlar');
+        });
+        $('#mobileFavorites').addEventListener('click', () => $('#favoritesButton').click());
+
+        $('#discountOnlyChip').addEventListener('click', () => {
+            discountsOnly = !discountsOnly;
+            $('#discountOnlyChip').classList.toggle('active', discountsOnly);
+            applyCatalogFilters();
+        });
+
+        $$('.category-chip[data-category]').forEach(button => button.addEventListener('click', () => selectCategory(button.dataset.category)));
+        $$('.catalog-menu-item').forEach(button => button.addEventListener('click', () => {
+            selectCategory(button.dataset.category);
+            catalogDropdown.hidden = true;
+            $('#catalog').scrollIntoView({ behavior: 'smooth' });
+        }));
+        $$('.catalog-quick-filter').forEach(btn => btn.addEventListener('click', () => {
+            if (btn.dataset.quick === 'discount') {
+                discountsOnly = true;
+                $('#discountOnlyChip').classList.add('active');
+                applyCatalogFilters();
+            } else {
+                $('#sortSelect').value = 'rating';
+                $('#sortSelect').dispatchEvent(new Event('change'));
+            }
+            catalogDropdown.hidden = true;
+            $('#catalog').scrollIntoView({ behavior: 'smooth' });
+        }));
+
+        $('#mobileCatalog')?.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            catalogToggle.click();
+        });
+
+        $('#resetFiltersBtn')?.addEventListener('click', () => {
+            productSearch.value = '';
+            favoritesOnly = false;
+            discountsOnly = false;
+            $('#favoritesButton').classList.remove('active-filter');
+            $('#discountOnlyChip').classList.remove('active');
+            selectCategory('Barchasi');
+        });
+
+        $('#sortSelect').addEventListener('change', event => {
+            const grid = $('#productGrid'), cards = $$('.product-card');
+            const val = event.target.value;
+            cards.sort((a, b) => {
+                if (val === 'cheap') return Number(a.dataset.price) - Number(b.dataset.price);
+                if (val === 'expensive') return Number(b.dataset.price) - Number(a.dataset.price);
+                if (val === 'rating') return Number(b.dataset.rating) - Number(a.dataset.rating);
+                if (val === 'discount') return Number(b.dataset.discount) - Number(a.dataset.discount);
+                return Number(b.dataset.id) - Number(a.dataset.id);
+            }).forEach(card => grid.appendChild(card));
+        });
+
+        /* Product Modal + Installments + Reviews */
+        function updateModalInstallment() {
+            if (!activeModalProduct) return;
+            const price = Number(activeModalProduct.dataset.price);
+            const perMonth = Math.ceil(price / activeMonths / 100) * 100;
+            $('#modalMonthlyPrice').textContent = `${formatPrice(perMonth)} so'm/oyiga`;
+        }
+
+        $$('.inst-tab').forEach(tab => tab.addEventListener('click', () => {
+            $$('.inst-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            activeMonths = Number(tab.dataset.months);
+            updateModalInstallment();
+        }));
+
+        async function loadReviews(productId) {
+            const list = $('#modalReviewsList');
+            list.innerHTML = '<p class="reviews-empty">Sharhlar yuklanmoqda...</p>';
+            try {
+                const res = await fetch(`/api/products/${productId}/reviews`);
+                const data = await res.json();
+                if (!data.ok || !data.reviews.length) {
+                    list.innerHTML = '<p class="reviews-empty">Hozircha sharhlar yo\'q. Birinchi bo\'lib fikr qoldiring!</p>';
+                    return;
+                }
+                list.innerHTML = data.reviews.map(r => `
+                    <div class="review-item">
+                        <div class="review-item-head">
+                            <strong>${escapeHtml(r.customer_name)}</strong>
+                            <span class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                        </div>
+                        <p>${escapeHtml(r.comment)}</p>
+                    </div>
+                `).join('');
+            } catch {
+                list.innerHTML = '<p class="reviews-empty">Sharhlarni yuklab bo\'lmadi.</p>';
+            }
+        }
+
+        function openProductModal(card) {
+            activeModalProduct = card;
+            const stock = Number(card.dataset.stock || 0);
+            const isOut = card.dataset.status === 'Tugadi' || stock <= 0;
+            const discount = Number(card.dataset.discount || 0);
+
+            $('#modalImage').src = card.querySelector('.product-image').src;
+            $('#modalImage').alt = card.dataset.title;
+            $('#modalCategory').textContent = card.dataset.category;
+            $('#modalTitle').textContent = card.dataset.title;
+            $('#modalDescription').textContent = card.querySelector('.product-description').textContent;
+            $('#modalPrice').textContent = `${formatPrice(card.dataset.price)} so'm`;
+            $('#modalRating').innerHTML = `★ <strong>${card.dataset.rating}</strong> (${card.dataset.reviews} sharh)`;
+
+            const oldPriceEl = $('#modalOldPrice');
+            const discBadge = $('#modalDiscountBadge');
+            if (discount > 0) {
+                oldPriceEl.textContent = `${formatPrice(card.dataset.originalPrice)} so'm`;
+                oldPriceEl.hidden = false;
+                discBadge.textContent = `-${discount}%`;
+                discBadge.hidden = false;
+            } else {
+                oldPriceEl.hidden = true;
+                discBadge.hidden = true;
+            }
+
+            const stockEl = $('#modalStock');
+            stockEl.textContent = isOut ? 'Sotuvda tugagan' : `Omborda: ${stock} dona`;
+            stockEl.className = `modal-stock-pill ${isOut ? 'out' : ''}`;
+
+            const addBtn = $('#modalAddCartBtn');
+            addBtn.disabled = isOut;
+            addBtn.textContent = isOut ? 'Sotuvda yo\'q' : 'Savatga qo\'shish';
+
+            renderFavorites();
+            updateModalInstallment();
+            loadReviews(card.dataset.id);
+
+            productModal.showModal();
+            overlay.classList.add('active');
+        }
+
+        $('#modalAddCartBtn')?.addEventListener('click', () => {
+            if (activeModalProduct) addCardToCart(activeModalProduct);
+        });
+        $('#modalFavBtn')?.addEventListener('click', () => {
+            if (activeModalProduct) toggleFavorite(activeModalProduct.dataset.id);
+        });
+
+        $('#reviewForm')?.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!activeModalProduct) return;
+            const form = new FormData(e.target);
+            const productId = activeModalProduct.dataset.id;
+            const res = await fetch(`/api/products/${productId}/reviews`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    customer_name: form.get('customer_name'),
+                    rating: Number(form.get('rating')),
+                    comment: form.get('comment')
+                })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                e.target.comment.value = '';
+                activeModalProduct.dataset.rating = data.rating;
+                activeModalProduct.dataset.reviews = data.reviews_count;
+                activeModalProduct.querySelector('.rating-val').textContent = data.rating;
+                activeModalProduct.querySelector('.review-cnt').textContent = `(${data.reviews_count} sharh)`;
+                $('#modalRating').innerHTML = `★ <strong>${data.rating}</strong> (${data.reviews_count} sharh)`;
+                loadReviews(productId);
+                showToast('Sharhingiz qo‘shildi');
+            } else {
+                showToast(data.message || 'Xatolik yuz berdi');
+            }
+        });
+
+        $$('.product-card').forEach(card => card.addEventListener('click', event => {
+            if (event.target.closest('button, a, form')) return;
+            openProductModal(card);
+        }));
+
+        $$('.modal-close').forEach(button => button.addEventListener('click', closePanels));
+
+        /* City Modal */
+        function openCitySelector() {
+            closePanels();
+            cityModal.showModal();
+            overlay.classList.add('active');
+        }
+        $('#openCityModal').addEventListener('click', openCitySelector);
+        $('#openPickupPoints').addEventListener('click', openCitySelector);
+        $$('.city-option').forEach(btn => btn.addEventListener('click', () => {
+            selectedCity = btn.dataset.city;
+            localStorage.setItem('mahsud2012_city', selectedCity);
+            updateCityUI();
+            closePanels();
+            showToast(`Shahar tanlandi: ${selectedCity}`);
+        }));
+
+        /* My Orders Modal */
+        async function fetchMyOrders(phone = '') {
+            const list = $('#myOrdersList');
+            list.innerHTML = '<p class="reviews-empty">Yuklanmoqda...</p>';
+            const url = phone ? `/api/my-orders?phone=${encodeURIComponent(phone)}` : '/api/my-orders';
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!data.ok || !data.orders.length) {
+                list.innerHTML = '<p class="reviews-empty">Buyurtmalar topilmadi.</p>';
+                return;
+            }
+            list.innerHTML = data.orders.map(o => `
+                <article class="my-order-card">
+                    <div class="my-order-top">
+                        <strong>Buyurtma #${o.id}</strong>
+                        <span class="order-status-pill">${escapeHtml(o.status)}</span>
+                    </div>
+                    <p>${escapeHtml(o.city || 'Toshkent')} · ${escapeHtml(o.delivery_type || 'Topshirish punkti')} · ${escapeHtml(o.payment)}</p>
+                    <div class="my-order-items">
+                        ${(o.parsed_items || []).map(it => `<span>${escapeHtml(it.title)} × ${Number(it.quantity) || 1}</span>`).join('')}
+                    </div>
+                    <div class="my-order-foot">
+                        <small>${escapeHtml(o.created_at)}</small>
+                        <strong>${formatPrice(o.total)} so'm</strong>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function openMyOrdersModal() {
+            closePanels();
+            myOrdersModal.showModal();
+            overlay.classList.add('active');
+            fetchMyOrders();
+        }
+        $('#openMyOrders').addEventListener('click', openMyOrdersModal);
+        $('#dropdownMyOrders')?.addEventListener('click', openMyOrdersModal);
+        $('#mobileOrders')?.addEventListener('click', openMyOrdersModal);
+        $('#ordersLookupForm')?.addEventListener('submit', e => {
+            e.preventDefault();
+            fetchMyOrders($('#ordersLookupPhone').value);
+        });
+
+        /* Checkout */
+        $('#openCheckout').addEventListener('click', () => {
+            if (!cart.length) {
+                showToast('Avval savatga mahsulot qo‘shing');
+                return;
+            }
+            cartDrawer.classList.remove('open');
+            checkoutModal.showModal();
+            overlay.classList.add('active');
+        });
+
+        $('#checkoutDeliveryType')?.addEventListener('change', e => {
+            const isPickup = e.target.value === 'Topshirish punkti';
+            $('#addressFieldLabel').childNodes[0].textContent = isPickup ? 'Topshirish punkti manzili' : 'Yetkazib berish manzili';
+            $('#checkoutAddress').placeholder = isPickup
+                ? `Masalan: ${selectedCity} markaziy topshirish punkti`
+                : 'Ko‘cha, uy va xonadon raqami';
+        });
+
+        $('#checkoutForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const form = new FormData(event.target);
+            const payload = {
+                customer_name: form.get('customer_name'),
+                phone: form.get('phone'),
+                address: form.get('address'),
+                payment: form.get('payment'),
+                delivery_type: form.get('delivery_type'),
+                city: form.get('city'),
+                items: cart
+            };
+            const response = await fetch('{{ url_for("create_order") }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (result.ok) {
+                cart = [];
+                saveCart();
+                closePanels();
+                event.target.reset();
+                updateCityUI();
+                showToast('Buyurtma qabul qilindi — №' + result.order_id);
+                setTimeout(() => location.reload(), 1200);
+            } else {
+                showToast(result.message || 'Xatolik yuz berdi');
+            }
+        });
+
+        /* Theme Toggle — theme.js (data-theme-toggle) boshqaradi */
+
+        syncCartWithCatalog();
+        renderCart();
+        renderFavorites();
+
+        /* Discount Manager (Foiz qiluvchi) */
+        const discountDialog = $('#discountManager');
+        const discountTriggers = [$('#openDiscountManager'), ...$$('.js-open-discount')].filter(Boolean);
+        if (discountDialog && discountTriggers.length) {
+            const discountSearchInput = $('#discountSearchInput');
+            const selectAllDiscount = $('#selectAllDiscount');
+            const selectedCountEl = $('#discountSelectedCount');
+            const validationEl = $('#discountValidation');
+
+            function syncSelectAllState() {
+                const visibleInputs = $$('.discount-product-item')
+                    .filter(item => !item.hidden)
+                    .map(item => item.querySelector('input[name="product_ids"]'))
+                    .filter(Boolean);
+                const checkedTotal = $$('input[name="product_ids"]:checked').length;
+                if (selectedCountEl) {
+                    selectedCountEl.textContent = `Tanlangan: ${checkedTotal} ta`;
+                }
+                if (selectAllDiscount) {
+                    const checkedVisible = visibleInputs.filter(i => i.checked).length;
+                    selectAllDiscount.checked = visibleInputs.length > 0 && checkedVisible === visibleInputs.length;
+                    selectAllDiscount.indeterminate = checkedVisible > 0 && checkedVisible < visibleInputs.length;
+                }
+            }
+
+            function updateDiscountPreview() {
+                const pct = Math.min(90, Math.max(0, Math.floor(Number($('#bulkDiscount')?.value || 0))));
+                $$('.discount-product-item').forEach(item => {
+                    const checkbox = item.querySelector('input[name="product_ids"]');
+                    const isChecked = Boolean(checkbox?.checked);
+                    item.classList.toggle('selected', isChecked);
+
+                    const base = Number(item.dataset.basePrice || 0);
+                    const currentDiscount = Number(item.dataset.currentDiscount || 0);
+                    const currentFinal = Number(item.dataset.currentFinal || base);
+                    const previewEl = item.querySelector('.discount-price-preview');
+                    if (!previewEl || !base) return;
+
+                    if (isChecked) {
+                        if (pct > 0) {
+                            const after = Math.floor(base * (100 - pct) / 100);
+                            previewEl.innerHTML = `${formatPrice(base)} so'm → <b>${formatPrice(after)} so'm (-${pct}%)</b>`;
+                        } else {
+                            previewEl.textContent = `${formatPrice(base)} so'm`;
+                        }
+                    } else if (currentDiscount > 0) {
+                        previewEl.innerHTML = `${formatPrice(base)} so'm → <b>${formatPrice(currentFinal)} so'm (-${currentDiscount}%)</b>`;
+                    } else {
+                        previewEl.textContent = `${formatPrice(base)} so'm`;
+                    }
+                });
+                syncSelectAllState();
+            }
+
+            function openDiscountModal() {
+                if (profileDropdown) profileDropdown.hidden = true;
+                $$('input[name="product_ids"]').forEach(input => input.checked = false);
+                if (selectAllDiscount) {
+                    selectAllDiscount.checked = false;
+                    selectAllDiscount.indeterminate = false;
+                }
+                if (discountSearchInput) {
+                    discountSearchInput.value = '';
+                    $$('.discount-product-item').forEach(item => item.hidden = false);
+                }
+                if (validationEl) validationEl.textContent = '';
+                const startInput = $('#discountStartInput');
+                const endInput = $('#discountEndInput');
+                if (startInput && !startInput.value) {
+                    const today = new Date();
+                    const end = new Date(today.getTime() + 14 * 86400000);
+                    startInput.value = today.toISOString().slice(0, 10);
+                    endInput.value = end.toISOString().slice(0, 10);
+                }
+                updateDiscountPreview();
+                discountDialog.showModal();
+                overlay.classList.add('active');
+            }
+
+            discountTriggers.forEach(btn => btn.addEventListener('click', openDiscountModal));
+
+            discountSearchInput?.addEventListener('input', () => {
+                const q = discountSearchInput.value.trim().toLowerCase();
+                $$('.discount-product-item').forEach(item => {
+                    const title = item.dataset.title || '';
+                    item.hidden = Boolean(q) && !title.includes(q);
+                });
+                syncSelectAllState();
+            });
+
+            $$('input[name="product_ids"]').forEach(input => input.addEventListener('change', () => {
+                if (validationEl) validationEl.textContent = '';
+                updateDiscountPreview();
+            }));
+
+            $$('.discount-preset-btn').forEach(btn => btn.addEventListener('click', () => {
+                $('#bulkDiscount').value = btn.dataset.pct;
+                updateDiscountPreview();
+            }));
+            $('#bulkDiscount')?.addEventListener('input', updateDiscountPreview);
+
+            $$('.discount-manager-close').forEach(button => button.addEventListener('click', () => {
+                discountDialog.close();
+                overlay.classList.remove('active');
+            }));
+
+            selectAllDiscount?.addEventListener('change', event => {
+                $$('.discount-product-item').forEach(item => {
+                    if (!item.hidden) {
+                        const input = item.querySelector('input[name="product_ids"]');
+                        if (input) input.checked = event.target.checked;
+                    }
+                });
+                if (validationEl) validationEl.textContent = '';
+                updateDiscountPreview();
+            });
+
+            function selectedDiscountIds() {
+                return $$('input[name="product_ids"]:checked').map(input => Number(input.value));
+            }
+
+            $('#discountForm').addEventListener('submit', async event => {
+                event.preventDefault();
+                const ids = selectedDiscountIds();
+                const form = new FormData(event.target);
+                const start = form.get('discount_start');
+                const end = form.get('discount_end');
+
+                if (!ids.length) {
+                    validationEl.textContent = 'Avval kamida bitta mahsulotni tanlang.';
+                    return;
+                }
+                if (end < start) {
+                    validationEl.textContent = 'Tugash sanasi boshlanish sanasidan oldin bo‘lmasligi kerak.';
+                    return;
+                }
+
+                const response = await fetch('{{ url_for("update_discounts") }}', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        product_ids: ids,
+                        discount: Number(form.get('discount')),
+                        discount_start: start,
+                        discount_end: end
+                    })
+                });
+                const result = await response.json();
+                if (result.ok) {
+                    discountDialog.close();
+                    overlay.classList.remove('active');
+                    showToast(result.updated + ' mahsulotga chegirma qo‘llandi');
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    validationEl.textContent = result.message;
+                }
+            });
+
+            $('#removeDiscounts').addEventListener('click', async () => {
+                const ids = selectedDiscountIds();
+                if (!ids.length) {
+                    validationEl.textContent = 'Chegirmani olib tashlash uchun mahsulotni tanlang.';
+                    return;
+                }
+                const response = await fetch('{{ url_for("remove_discounts") }}', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({product_ids: ids})
+                });
+                const result = await response.json();
+                if (result.ok) {
+                    discountDialog.close();
+                    overlay.classList.remove('active');
+                    showToast('Chegirma olib tashlandi');
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    validationEl.textContent = result.message || 'Xatolik yuz berdi';
+                }
+            });
+        }
+    </script>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

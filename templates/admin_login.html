@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kirish | mahsud2012</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+    <main class="form-page">
+        <form class="form-card admin-login-card" action="{{ url_for('admin_login', next=request.args.get('next', '')) }}" method="POST">
+            <span class="promo-label">MAHSUD2012</span>
+            <h1>Tizimga kirish</h1>
+            <p>Xaridor yoki boshqaruv kabinetiga kiring</p>
+
+            {% if error %}
+            <div class="login-error">{{ error }}</div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="username">Login yoki telefon raqam</label>
+                <input id="username" name="username" type="text" autocomplete="username" placeholder="+998901234567 yoki admin" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Parol</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            </div>
+
+            <div class="form-actions">
+                <a class="back-link" href="{{ url_for('homepage') }}">Do'konga qaytish</a>
+                <a class="back-link" href="{{ url_for('register_page') }}">Ro'yxatdan o'tish</a>
+                <button class="save-button" type="submit">Kirish</button>
+            </div>
+        </form>
+    </main>
+<button class="theme-fab" type="button" data-theme-toggle="icon" title="Tungi / kunduzgi rejim" aria-label="Mavzuni almashtirish"></button>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akkauntlar</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+<main class="container admin-management-page">
+    <header class="admin-management-header">
+        <div><span class="promo-label">BOSHQARUV</span><h1>Akkauntlar</h1></div>
+        <div class="admin-header-actions"><a class="back-link" href="{{ url_for('admin_dashboard') }}">Markaz</a></div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, text in messages %}<div class="admin-message {{ category }}">{{ text }}</div>{% endfor %}{% endif %}
+    {% endwith %}
+
+    <section class="admin-account-grid">
+        <form class="form-card account-create-card" action="{{ url_for('create_user') }}" method="POST">
+            <h2>Yangi akkaunt</h2><p>Login va huquqlarni belgilang</p>
+            <div class="form-group"><label for="username">Login</label><input id="username" name="username" required minlength="3"></div>
+            <div class="form-grid">
+                <div class="form-group"><label for="first_name">Ism</label><input id="first_name" name="first_name" minlength="2" placeholder="Masalan: Mahsud"></div>
+                <div class="form-group"><label for="last_name">Familiya</label><input id="last_name" name="last_name" minlength="2" placeholder="Masalan: Karimov"></div>
+            </div>
+            <div class="form-group"><label for="phone">Telefon raqam <small>(tez kirish uchun majburiy)</small></label><input id="phone" name="phone" type="tel" placeholder="+998901234567" required></div>
+            <div class="form-group"><label for="password">Parol</label><input id="password" name="password" type="password" required minlength="6"></div>
+            <div class="form-group"><label for="role">Rol</label><select id="role" name="role"><option value="customer">Oddiy foydalanuvchi</option><option value="manager">Menejer</option><option value="admin">Admin</option></select></div>
+            <button class="save-button account-create-button" type="submit">Akkaunt yaratish</button>
+        </form>
+
+        <form class="form-card account-create-card" action="{{ url_for('create_manager_account') }}" method="POST">
+            <h2>Yangi menejer</h2><p>Ism, familiya va telefon bilan menejer akkaunti yarating</p>
+            <div class="form-grid">
+                <div class="form-group"><label for="manager_first_name">Ism</label><input id="manager_first_name" name="first_name" minlength="2" required></div>
+                <div class="form-group"><label for="manager_last_name">Familiya</label><input id="manager_last_name" name="last_name" minlength="2" required></div>
+            </div>
+            <div class="form-group"><label for="manager_phone">Telefon raqam</label><input id="manager_phone" name="phone" type="tel" placeholder="+998901234567" required></div>
+            <div class="form-group"><label for="manager_password">Parol</label><input id="manager_password" name="password" type="password" minlength="6" autocomplete="new-password" required></div>
+            <button class="save-button account-create-button" type="submit">Menejer yaratish</button>
+        </form>
+
+        <section class="account-list-card account-lists-grid">
+            <div class="account-tabs" role="tablist" aria-label="Akkaunt turlari">
+                <button class="account-tab active" type="button" data-account-tab="staff">
+                    Admin / Menejerlar <span>{{ staff_count }}</span>
+                </button>
+                <button class="account-tab" type="button" data-account-tab="customers">
+                    Customerlar <span>{{ customer_count }}</span>
+                </button>
+            </div>
+
+            <div class="account-tab-panel" data-account-panel="staff">
+                <div class="account-list-heading account-staff-heading">
+                    <div><span class="drawer-eyebrow">Admin / Menejerlar</span><h2>Xodimlar ro'yxati</h2></div>
+                    <span class="account-total">{{ staff_count }} ta</span>
+                </div>
+                <div class="account-list">
+                    {% for user in staff_users %}
+                    <article class="account-row">
+                        <span class="account-avatar" aria-hidden="true">{{ user.username[0]|upper }}</span>
+                        <div class="account-info">
+                            <div class="account-name-line">
+                                <strong>{{ user.first_name ~ ' ' ~ user.last_name if user.first_name else user.username }}</strong>
+                                <span class="role-badge {{ user.role }}">{{ 'Admin' if user.role == 'admin' else 'Menejer' }}</span>
+                            </div>
+                            <span class="account-created">Login: {{ user.username }} · Tel: {{ user.phone or 'biriktirilmagan' }}</span>
+                            <form class="staff-password-form" action="{{ url_for('admin_set_user_password', user_id=user.id) }}" method="POST">
+                                <input name="new_password" type="password" minlength="6" placeholder="Yangi parol (kamida 6 belgi)" required>
+                                <button class="back-link compact-button" type="submit">Parolni o'zgartirish</button>
+                            </form>
+                        </div>
+                        {% if user.id != session.user_id %}
+                        <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST" onsubmit="return confirm('Akkaunt o\'chirilsinmi?')">
+                            <button class="account-delete" type="submit">O'chirish</button>
+                        </form>
+                        {% else %}<span class="protected-account">Joriy akkaunt</span>{% endif %}
+                    </article>
+                    {% else %}<p class="empty-account-list">Admin yoki menejer yo'q.</p>{% endfor %}
+                </div>
+            </div>
+
+            <div class="account-tab-panel" data-account-panel="customers" hidden>
+                <div class="account-list-heading account-customer-heading">
+                    <div><span class="drawer-eyebrow">Oddiy foydalanuvchilar</span><h2>Customerlar ro'yxati</h2></div>
+                    <span class="account-total">{{ customer_count }} ta</span>
+                </div>
+                <div class="account-list">
+                    {% for user in customer_users %}
+                    <article class="account-row">
+                        <span class="account-avatar" aria-hidden="true">{{ user.username[0]|upper }}</span>
+                        <div class="account-info">
+                            <div class="account-name-line">
+                                <strong>{{ user.first_name ~ ' ' ~ user.last_name if user.first_name else user.username }}</strong>
+                                <span class="role-badge customer">Customer</span>
+                            </div>
+                            <span class="account-created">Login: {{ user.username }} · Tel: {{ user.phone or 'biriktirilmagan' }} · {{ user.created_at }}</span>
+                        </div>
+                        {% if user.id != session.user_id %}
+                        <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST" onsubmit="return confirm('Akkaunt o\'chirilsinmi?')">
+                            <button class="account-delete" type="submit">O'chirish</button>
+                        </form>
+                        {% else %}<span class="protected-account">Joriy akkaunt</span>{% endif %}
+                    </article>
+                    {% else %}<p class="empty-account-list">Customer yo'q.</p>{% endfor %}
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+<script>
+const accountTabs = [...document.querySelectorAll('[data-account-tab]')];
+accountTabs.forEach(tab => tab.addEventListener('click', () => {
+    accountTabs.forEach(item => item.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('[data-account-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.accountPanel !== tab.dataset.accountTab;
+    });
+}));
+</script>
+<button class="theme-fab" type="button" data-theme-toggle="icon" title="Tungi / kunduzgi rejim" aria-label="Mavzuni almashtirish"></button>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

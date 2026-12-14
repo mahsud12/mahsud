@@ -1,0 +1,12 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 480'>
+  <rect width='400' height='480' fill='#f2f4f7'/>
+  <ellipse cx='200' cy='380' rx='150' ry='18' fill='#dde1e9'/>
+  <rect x='62' y='118' width='276' height='186' rx='14' fill='#1e293b'/>
+  <rect x='72' y='128' width='256' height='162' rx='8' fill='url(#gl)'/>
+  <path d='M36 308h328l18 24a8 8 0 0 1-7 12H25a8 8 0 0 1-7-12l18-24z' fill='#cbd5e1'/>
+  <rect x='165' y='316' width='70' height='12' rx='4' fill='#94a3b8'/>
+  <rect x='100' y='158' width='120' height='14' rx='4' fill='rgba(255,255,255,0.28)'/>
+  <rect x='100' y='182' width='180' height='10' rx='4' fill='rgba(255,255,255,0.18)'/>
+  <circle cx='268' cy='230' r='34' fill='rgba(255,255,255,0.2)'/>
+  <defs><linearGradient id='gl' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#4c1d95'/><stop offset='100%' stop-color='#0ea5e9'/></linearGradient></defs>
+</svg>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xush kelibsiz | mahsud2012</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+<main class="form-page welcome-page">
+    <section class="form-card welcome-card">
+        <div class="welcome-brand">
+            <span class="logo-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" width="34" height="34">
+                    <rect width="32" height="32" rx="9" fill="#7000FF"/>
+                    <path d="M9 21V11.5h2.6l4.4 5.8 4.4-5.8H23V21h-2.5v-5.7l-3.7 4.8h-1.6l-3.7-4.8V21H9z" fill="#fff"/>
+                </svg>
+            </span>
+            <div>
+                <span class="promo-label">MAHSUD2012 MARKETPLEYS</span>
+                <h1>Xush kelibsiz!</h1>
+            </div>
+        </div>
+        <p class="welcome-subtitle">Do'konga kirish uchun ismingiz, familiyangiz va telefon raqamingizni kiriting.</p>
+
+        <div class="welcome-tabs" role="tablist">
+            <button class="welcome-tab active" type="button" data-tab="customer">Xaridor kirishi</button>
+            <button class="welcome-tab" type="button" data-tab="staff">Admin / Menejer</button>
+        </div>
+
+        <div class="login-error" id="welcomeError" hidden></div>
+        <div class="welcome-role-alert" id="welcomeRoleAlert" hidden></div>
+
+        <!-- Tab 1: Customer Quick Entry (+ auto Admin/Manager phone detection) -->
+        <form id="customerEntryForm" data-panel="customer">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="w_first_name">Ism</label>
+                    <input id="w_first_name" name="first_name" minlength="2" autocomplete="given-name" placeholder="Masalan: Aziz" required>
+                </div>
+                <div class="form-group">
+                    <label for="w_last_name">Familiya</label>
+                    <input id="w_last_name" name="last_name" minlength="2" autocomplete="family-name" placeholder="Karimov" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="w_phone">Telefon raqam</label>
+                <input id="w_phone" name="phone" type="tel" autocomplete="tel" placeholder="+998901234567" required>
+            </div>
+
+            <details class="invite-details">
+                <summary>Menejer taklif kodingiz bormi? (ixtiyoriy)</summary>
+                <div class="form-group" style="margin-top: 10px; margin-bottom: 0;">
+                    <input id="w_manager_code" name="manager_code" placeholder="Admin bergan 8 belgili kod" maxlength="16">
+                </div>
+            </details>
+
+            <div class="form-actions">
+                <button class="save-button" id="customerSubmitBtn" type="submit">Do'konga kirish →</button>
+            </div>
+        </form>
+
+        <!-- Tab 2: Staff (Admin / Manager) Login -->
+        <form id="staffLoginForm" data-panel="staff" hidden>
+            <div class="form-group">
+                <label for="s_username">Login yoki telefon raqam</label>
+                <input id="s_username" name="username" type="text" autocomplete="username" placeholder="admin, madina2011, mahsud..." required>
+            </div>
+            <div class="form-group">
+                <label for="s_password">Parol</label>
+                <input id="s_password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            </div>
+            <div class="form-actions">
+                <button class="save-button" id="staffSubmitBtn" type="submit">Kabinetga kirish →</button>
+            </div>
+        </form>
+
+        <div class="welcome-footer">
+            <span>Parol va SMS-kod bilan to'liq ro'yxatdan o'tmoqchimisiz?</span>
+            <a href="{{ url_for('register_page') }}">Ro'yxatdan o'tish</a>
+        </div>
+    </section>
+</main>
+
+<script>
+const tabs = [...document.querySelectorAll('.welcome-tab')];
+const customerForm = document.getElementById('customerEntryForm');
+const staffForm = document.getElementById('staffLoginForm');
+const errorBox = document.getElementById('welcomeError');
+const roleAlert = document.getElementById('welcomeRoleAlert');
+
+function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.hidden = false;
+}
+function clearMessages() {
+    errorBox.hidden = true;
+    roleAlert.hidden = true;
+}
+
+tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const isCustomer = tab.dataset.tab === 'customer';
+    customerForm.hidden = !isCustomer;
+    staffForm.hidden = isCustomer;
+    clearMessages();
+}));
+
+customerForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearMessages();
+    const btn = document.getElementById('customerSubmitBtn');
+    btn.disabled = true;
+
+    const payload = Object.fromEntries(new FormData(customerForm).entries());
+    const res = await fetch('{{ url_for("welcome_enter") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    btn.disabled = false;
+
+    if (!data.ok) {
+        showError(data.message || 'Xatolik yuz berdi');
+        return;
+    }
+    window.location.href = data.redirect || '{{ url_for("homepage") }}';
+});
+
+staffForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearMessages();
+    const btn = document.getElementById('staffSubmitBtn');
+    btn.disabled = true;
+
+    const payload = Object.fromEntries(new FormData(staffForm).entries());
+    const res = await fetch('{{ url_for("welcome_staff_login") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    btn.disabled = false;
+
+    if (!data.ok) {
+        showError(data.message || 'Login yoki parol noto\'g\'ri');
+        return;
+    }
+    window.location.href = data.redirect || '{{ url_for("homepage") }}';
+});
+</script>
+<button class="theme-fab" type="button" data-theme-toggle="icon" title="Tungi / kunduzgi rejim" aria-label="Mavzuni almashtirish"></button>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

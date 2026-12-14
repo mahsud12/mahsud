@@ -1,0 +1,13 @@
+.venv
+__pycache__
+*.pyc
+*.pyo
+.git
+.vscode
+.env
+*.db-wal
+*.db-shm
+orders.csv
+products.csv
+jansaya.html
+pythonanywhere_deploy.zip

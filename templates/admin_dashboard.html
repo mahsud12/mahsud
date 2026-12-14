@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boshqaruv markazi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+<main class="container admin-management-page dashboard-page">
+    <header class="admin-management-header dashboard-header">
+        <div><span class="promo-label">BOSHQARUV</span><h1>Boshqaruv markazi</h1></div>
+        <div class="admin-header-actions">
+            <a class="back-link" href="{{ url_for('homepage') }}">Do'kon</a>
+            <a class="back-link" href="{{ url_for('admin_logout') }}">Chiqish</a>
+        </div>
+    </header>
+
+    <section class="dashboard-stats">
+        <a class="stat-card" href="{{ url_for('admin_inventory') }}"><span class="stat-icon">▦</span><div><small>Mahsulotlar</small><strong>{{ product_count }}</strong></div></a>
+        <a class="stat-card" href="{{ url_for('admin_orders') }}"><span class="stat-icon">◫</span><div><small>Buyurtmalar</small><strong>{{ order_count }}</strong></div></a>
+        <div class="stat-card"><span class="stat-icon">$</span><div><small>Umumiy tushum</small><strong>{{ revenue|uzs }} so'm</strong></div></div>
+        <div class="stat-card stat-warning"><span class="stat-icon">!</span><div><small>Past zaxira</small><strong>{{ low_stock }}</strong></div></div>
+    </section>
+
+    <section class="dashboard-grid">
+        <nav class="module-menu" aria-label="Admin bo'limlari">
+            <a href="{{ url_for('admin_inventory') }}"><span>▦</span>Inventar</a>
+            <a href="{{ url_for('admin_orders') }}"><span>◫</span>Buyurtmalar</a>
+            <a href="{{ url_for('admin_reports') }}"><span>↗</span>Hisobotlar</a>
+            <a href="{{ url_for('add_product') }}"><span>+</span>Mahsulot qo'shish</a>
+            {% if is_admin %}<a href="{{ url_for('admin_users') }}"><span>♟</span>Akkauntlar</a>{% endif %}
+        </nav>
+        <article class="account-list-card dashboard-notices">
+            <h2>Tezkor ma'lumot</h2>
+            <div class="notice-row"><span class="notice-icon">◫</span><div><strong>{{ order_count }} ta buyurtma</strong><p>Buyurtmalar bo'limida statuslarni yangilang.</p></div></div>
+            <div class="notice-row"><span class="notice-icon warning">!</span><div><strong>{{ low_stock }} ta mahsulot</strong><p>Zaxira darajasini inventar bo'limida tekshiring.</p></div></div>
+        </article>
+    </section>
+</main>
+<button class="theme-fab" type="button" data-theme-toggle="icon" title="Tungi / kunduzgi rejim" aria-label="Mavzuni almashtirish"></button>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

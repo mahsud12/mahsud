@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ro'yxatdan o'tish | mahsud2012</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+<main class="form-page register-page">
+    <form class="form-card register-card" id="registerForm">
+        <span class="promo-label">MAHSUD2012</span>
+        <h1>Ro'yxatdan o'tish</h1>
+        <p>Ism, familiya va telefon orqali xavfsiz akkaunt yarating</p>
+        <div class="login-error" id="registerError" hidden></div>
+
+        <div class="form-grid">
+            <div class="form-group"><label for="first_name">Ism</label><input id="first_name" name="first_name" minlength="2" autocomplete="given-name" required></div>
+            <div class="form-group"><label for="last_name">Familiya</label><input id="last_name" name="last_name" minlength="2" autocomplete="family-name" required></div>
+        </div>
+        <div class="form-group"><label for="phone">Telefon raqam</label><input id="phone" name="phone" type="tel" placeholder="+998901234567" autocomplete="tel" required></div>
+        <div class="form-group"><label for="password">Parol</label><input id="password" name="password" type="password" minlength="6" autocomplete="new-password" required></div>
+        <div class="form-group"><label for="manager_code">Manager kodi <small>(ixtiyoriy)</small></label><input id="manager_code" name="manager_code" placeholder="Admin bergan kod" maxlength="12"></div>
+
+        <div class="otp-box" id="otpBox" hidden>
+            <div class="otp-heading"><strong>5 raqamli tasdiqlash kodi</strong><span id="otpTimer">05:00</span></div>
+            <input id="otpCode" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="•••••" aria-label="Tasdiqlash kodi">
+        </div>
+
+        <div class="form-actions">
+            <a class="back-link" href="{{ url_for('homepage') }}">Do'konga qaytish</a>
+            <button class="save-button" id="registerSubmit" type="submit">Kodni olish</button>
+        </div>
+    </form>
+</main>
+<script>
+const form = document.getElementById('registerForm');
+const otpBox = document.getElementById('otpBox');
+const otpCode = document.getElementById('otpCode');
+const submit = document.getElementById('registerSubmit');
+const error = document.getElementById('registerError');
+let otpSent = false;
+let seconds = 300;
+let timerId;
+
+function showError(message) { error.textContent = message; error.hidden = false; }
+function hideError() { error.hidden = true; }
+function startTimer() {
+    clearInterval(timerId); seconds = 300;
+    timerId = setInterval(() => {
+        seconds--;
+        const min = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const sec = String(seconds % 60).padStart(2, '0');
+        document.getElementById('otpTimer').textContent = `${min}:${sec}`;
+        if (seconds <= 0) { clearInterval(timerId); showError('Tasdiqlash kodi muddati tugadi. Yangi kod oling.'); }
+    }, 1000);
+}
+
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    hideError();
+
+    if (!otpSent) {
+        const data = Object.fromEntries(new FormData(form).entries());
+        submit.disabled = true;
+        const response = await fetch('{{ url_for("send_register_otp") }}', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+        const result = await response.json();
+        submit.disabled = false;
+        if (!result.ok) return showError(result.message);
+
+        otpSent = true;
+        otpBox.hidden = false;
+        otpCode.required = true;
+        submit.textContent = 'Akkaunt yaratish';
+        startTimer();
+        otpCode.focus();
+        if (result.code) showError(`Test rejimi uchun kod: ${result.code}`);
+    } else {
+        if (!/^\d{5}$/.test(otpCode.value)) return showError('5 raqamli kodni kiriting');
+        submit.disabled = true;
+        const response = await fetch('{{ url_for("verify_register_otp") }}', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code:otpCode.value})});
+        const result = await response.json();
+        submit.disabled = false;
+        if (!result.ok) return showError(result.message);
+        window.location.href = '{{ url_for("homepage") }}';
+    }
+});
+</script>
+<button class="theme-fab" type="button" data-theme-toggle="icon" title="Tungi / kunduzgi rejim" aria-label="Mavzuni almashtirish"></button>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

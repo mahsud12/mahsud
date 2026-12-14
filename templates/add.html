@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Mahsulotni tahrirlash' if edit_product else 'Mahsulot qo\'shish' }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('mahsud2012_theme')==='dark')document.body.classList.add('dark')}catch(e){}</script>
+    <main class="form-page">
+        <form class="form-card" action="{{ url_for('edit_product', product_id=edit_product.id) if edit_product else url_for('add_product') }}" method="POST" enctype="multipart/form-data">
+            <h1>{{ 'Mahsulotni tahrirlash' if edit_product else 'Yangi mahsulot' }}</h1>
+            <p>Mahsulot ma'lumotlarini to'ldiring</p>
+            {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="title">Mahsulot nomi</label>
+                    <input id="title" type="text" name="title" value="{{ edit_product.title if edit_product else '' }}" placeholder="Masalan: Samsung Galaxy S24" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Narxi (so'm)</label>
+                    <input id="price" type="number" name="price" value="{{ edit_product.price if edit_product else '' }}" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Kategoriya</label>
+                    <select id="category" name="category">
+                        {% for category in categories %}
+                        <option value="{{ category }}" {{ 'selected' if edit_product and edit_product.category == category else '' }}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        {% for status in ['Yangi', 'Chegirmada', 'Tavsiya etiladi', 'Tugadi'] %}
+                        <option value="{{ status }}" {{ 'selected' if edit_product and edit_product.status == status else '' }}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="stock">Qoldiq soni</label>
+                    <input id="stock" type="number" name="stock" value="{{ edit_product.stock if edit_product else 0 }}" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="low_stock">Past zaxira chegarasi</label>
+                    <input id="low_stock" type="number" name="low_stock" value="{{ edit_product.low_stock if edit_product else 5 }}" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="discount">Chegirma foizi (%)</label>
+                    <input id="discount" type="number" name="discount" value="{{ edit_product.discount if edit_product else 0 }}" min="0" max="90">
+                </div>
+
+                <div class="form-group">
+                    <label for="discount_end">Chegirma tugash sanasi <small>(ixtiyoriy)</small></label>
+                    <input id="discount_end" type="date" name="discount_end" value="{{ edit_product.discount_end if edit_product and edit_product.discount_end else '' }}">
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="description">Tavsif</label>
+                    <textarea id="description" name="description" required>{{ edit_product.description if edit_product else '' }}</textarea>
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="image">Rasm havolasi</label>
+                    <input id="image" type="url" name="image" value="{{ edit_product.image if edit_product and edit_product.image.startswith('http') else '' }}" placeholder="https://example.com/rasm.jpg">
+                </div>
+
+                <div class="form-group form-full">
+                    <label for="image_file">Yoki kompyuterdan rasm yuklang</label>
+                    <input id="image_file" type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a class="back-link" href="{{ url_for('homepage') }}">Bekor qilish</a>
+                <button class="save-button" type="submit">Saqlash</button>
+            </div>
+        </form>
+    </main>
+<button class="theme-fab" type="button" data-theme-toggle="icon" title="Tungi / kunduzgi rejim" aria-label="Mavzuni almashtirish"></button>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+*.db-wal
+*.db-shm
+orders.csv
+products.csv
+pythonanywhere_deploy.zip
